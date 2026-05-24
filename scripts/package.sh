@@ -37,13 +37,27 @@ mkdir -p "$DIST_DIR"
 
 ZIP_PATH="$DIST_DIR/$RELEASE_NAME.zip"
 DMG_PATH="$DIST_DIR/$RELEASE_NAME.dmg"
+DMG_STAGING_DIR="$(mktemp -d)"
 
 rm -f "$ZIP_PATH" "$DMG_PATH"
+trap 'rm -rf "$DMG_STAGING_DIR"' EXIT
 
 ditto -c -k --keepParent "$APP_PATH" "$ZIP_PATH"
+
+ditto "$APP_PATH" "$DMG_STAGING_DIR/$APP_NAME.app"
+ln -s /Applications "$DMG_STAGING_DIR/Applications"
+cat > "$DMG_STAGING_DIR/Install Guide.txt" <<EOF
+Install Git Switch
+
+Drag Git Switch.app into the Applications folder.
+Then open Git Switch from Applications.
+
+On first launch, macOS may ask for Accessibility permission so Git Switch can detect the active editor workspace.
+EOF
+
 hdiutil create \
   -volname "$APP_NAME" \
-  -srcfolder "$APP_PATH" \
+  -srcfolder "$DMG_STAGING_DIR" \
   -ov \
   -format UDZO \
   "$DMG_PATH"

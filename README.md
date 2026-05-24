@@ -63,6 +63,9 @@ dist/Git-Switch.zip
 dist/Git-Switch.dmg
 ```
 
+The DMG includes `Git Switch.app`, an `Applications` shortcut, and a short
+install guide.
+
 If you want to sign locally, configure your Team in Xcode or pass signing values
 to `xcodebuild`. Do not commit personal signing settings to the project.
 
