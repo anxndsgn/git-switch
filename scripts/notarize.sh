@@ -34,11 +34,34 @@ printf '%s' "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode > "$API_KEY_PA
 
 ditto -c -k --keepParent "$APP_PATH" "$NOTARY_ARCHIVE_PATH"
 
+SUBMISSION_JSON="$TEMP_DIR/notary-submission.json"
+
+set +e
 xcrun notarytool submit "$NOTARY_ARCHIVE_PATH" \
   --key "$API_KEY_PATH" \
   --key-id "$APP_STORE_CONNECT_KEY_ID" \
   --issuer "$APP_STORE_CONNECT_ISSUER_ID" \
-  --wait
+  --wait \
+  --output-format json > "$SUBMISSION_JSON"
+SUBMISSION_EXIT=$?
+set -e
+
+cat "$SUBMISSION_JSON"
+
+SUBMISSION_ID="$(/usr/bin/python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("id", ""))' "$SUBMISSION_JSON")"
+SUBMISSION_STATUS="$(/usr/bin/python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("status", ""))' "$SUBMISSION_JSON")"
+
+if [[ "$SUBMISSION_EXIT" -ne 0 || "$SUBMISSION_STATUS" != "Accepted" ]]; then
+  echo "Notarization failed with status: ${SUBMISSION_STATUS:-unknown}" >&2
+  if [[ -n "$SUBMISSION_ID" ]]; then
+    xcrun notarytool log "$SUBMISSION_ID" \
+      --key "$API_KEY_PATH" \
+      --key-id "$APP_STORE_CONNECT_KEY_ID" \
+      --issuer "$APP_STORE_CONNECT_ISSUER_ID" \
+      --output-format json || true
+  fi
+  exit 1
+fi
 
 xcrun stapler staple "$APP_PATH"
 xcrun stapler validate "$APP_PATH"
