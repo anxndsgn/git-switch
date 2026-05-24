@@ -59,8 +59,22 @@ jobs:
             CODE_SIGN_STYLE=Manual \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             CODE_SIGN_IDENTITY="Developer ID Application" \
+            CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
             OTHER_CODE_SIGN_FLAGS="--timestamp" \
             clean build
+
+      - name: Validate release entitlements
+        run: |
+          APP_PATH="build/Build/Products/Release/Git Switch.app"
+          ENTITLEMENTS_PATH="$RUNNER_TEMP/release-entitlements.plist"
+
+          codesign -d --entitlements :- "$APP_PATH" > "$ENTITLEMENTS_PATH"
+          cat "$ENTITLEMENTS_PATH"
+
+          if /usr/libexec/PlistBuddy -c "Print :com.apple.security.get-task-allow" "$ENTITLEMENTS_PATH" >/dev/null 2>&1; then
+            echo "Release app must not include com.apple.security.get-task-allow" >&2
+            exit 1
+          fi
 
       - name: Notarize app
         env:
