@@ -1,0 +1,16 @@
+.DS_Store
+
+# Xcode user state
+xcuserdata/
+*.xcuserstate
+
+# Build and test output
+DerivedData/
+*.xcresult
+*.xcarchive
+*.dSYM
+build/
+dist/
+
+# Local signing overrides
+config/Signing.local.xcconfig
